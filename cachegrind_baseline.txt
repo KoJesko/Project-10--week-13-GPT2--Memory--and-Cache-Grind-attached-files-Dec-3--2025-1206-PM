@@ -1,0 +1,27 @@
+==121111== Cachegrind, a high-precision tracing profiler
+==121111== Copyright (C) 2002-2024, and GNU GPL'd, by Nicholas Nethercote et al.
+==121111== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==121111== Command: ./gpt2_baseline
+==121111== 
+--121111-- warning: L3 cache found, using its data for the LL simulation.
+==121111== brk segment overflow in thread #1: can't grow to 0x4867000
+==121111== (see section Limitations in user manual)
+==121111== NOTE: further instances of this message will not be shown
+GPT-2 Weights initialization complete.
+Predicted next token ID: 25135
+==121111== 
+==121111== I refs:        27,663,478,994
+==121111== I1  misses:             1,739
+==121111== LLi misses:             1,714
+==121111== I1  miss rate:           0.00%
+==121111== LLi miss rate:           0.00%
+==121111== 
+==121111== D refs:        13,490,599,283  (11,335,185,106 rd   + 2,155,414,177 wr)
+==121111== D1  misses:        37,090,697  (    27,207,952 rd   +     9,882,745 wr)
+==121111== LLd misses:        17,436,950  (     7,577,156 rd   +     9,859,794 wr)
+==121111== D1  miss rate:            0.3% (           0.2%     +           0.5%  )
+==121111== LLd miss rate:            0.1% (           0.1%     +           0.5%  )
+==121111== 
+==121111== LL refs:           37,092,436  (    27,209,691 rd   +     9,882,745 wr)
+==121111== LL misses:         17,438,664  (     7,578,870 rd   +     9,859,794 wr)
+==121111== LL miss rate:             0.0% (           0.0%     +           0.5%  )

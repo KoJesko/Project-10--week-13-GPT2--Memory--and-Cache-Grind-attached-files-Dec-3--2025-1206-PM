@@ -1,0 +1,121 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2821
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 // Implement the transformer block with multi-head attention\
+float **block(float **x, int seqLength, int embeddingSize, BlockWeights weights) \{\
+    // Extract weights\
+    LinearLayer q_mlp = weights.q_mlp;\
+    LinearLayer k_mlp = weights.k_mlp;\
+    LinearLayer v_mlp = weights.v_mlp;\
+    LinearLayer first_block_MLP = weights.first_block_MLP;\
+    LinearLayer second_block_MLP = weights.second_block_MLP;\
+\
+    // Apply layer normalization to x\
+    float **normalized_x = norm(x, seqLength, embeddingSize);\
+\
+    // Allocate memory for Q, K, V\
+    float **Q = (float **)malloc(seqLength * sizeof(float *));\
+    float **K = (float **)malloc(seqLength * sizeof(float *));\
+    float **V = (float **)malloc(seqLength * sizeof(float *));\
+    for (int i = 0; i < seqLength; i++) \{\
+        Q[i] = linear(normalized_x[i], q_mlp.weights, q_mlp.biases, q_mlp.fcInputSize, q_mlp.fcOutputSize);\
+        K[i] = linear(normalized_x[i], k_mlp.weights, k_mlp.biases, k_mlp.fcInputSize, k_mlp.fcOutputSize);\
+        V[i] = linear(normalized_x[i], v_mlp.weights, v_mlp.biases, v_mlp.fcInputSize, v_mlp.fcOutputSize);\
+    \}\
+\
+    // Reshape Q, K, V for multi-head attention\
+    // Q_heads[NUM_HEADS][seqLength][HEAD_DIM]\
+    float ***Q_heads = (float ***)malloc(NUM_HEADS * sizeof(float **));\
+    float ***K_heads = (float ***)malloc(NUM_HEADS * sizeof(float **));\
+    float ***V_heads = (float ***)malloc(NUM_HEADS * sizeof(float **));\
+    for (int h = 0; h < NUM_HEADS; h++) \{\
+        Q_heads[h] = (float **)malloc(seqLength * sizeof(float *));\
+        K_heads[h] = (float **)malloc(seqLength * sizeof(float *));\
+        V_heads[h] = (float **)malloc(seqLength * sizeof(float *));\
+        for (int i = 0; i < seqLength; i++) \{\
+            Q_heads[h][i] = (float *)malloc(HEAD_DIM * sizeof(float));\
+            K_heads[h][i] = (float *)malloc(HEAD_DIM * sizeof(float));\
+            V_heads[h][i] = (float *)malloc(HEAD_DIM * sizeof(float));\
+            // Copy the corresponding slice from Q, K, V\
+            memcpy(Q_heads[h][i], &Q[i][h * HEAD_DIM], HEAD_DIM * sizeof(float));\
+            memcpy(K_heads[h][i], &K[i][h * HEAD_DIM], HEAD_DIM * sizeof(float));\
+            memcpy(V_heads[h][i], &V[i][h * HEAD_DIM], HEAD_DIM * sizeof(float));\
+        \}\
+    \}\
+\
+    // Apply attention on each head\
+    float ***head_outputs = (float ***)malloc(NUM_HEADS * sizeof(float **));\
+\
+    // TODO: Implement multihead attention here\
+    // Hint: it should only take around three lines of code\
+\
+    // Concatenate the outputs from all heads\
+    float **a = (float **)malloc(seqLength * sizeof(float *));\
+    for (int i = 0; i < seqLength; i++) \{\
+        a[i] = (float *)malloc(embeddingSize * sizeof(float));\
+        for (int h = 0; h < NUM_HEADS; h++) \{\
+            memcpy(&a[i][h * HEAD_DIM], head_outputs[h][i], HEAD_DIM * sizeof(float));\
+        \}\
+    \}\
+\
+    // Add residual connection\
+    float **x_added = matrix_add(x, a, seqLength, embeddingSize);\
+\
+    // Apply layer normalization\
+    float **normalized_x_added = norm(x_added, seqLength, embeddingSize);\
+\
+    // Allocate memory for m\
+    float **m = (float **)malloc(seqLength * sizeof(float *));\
+\
+    for (int i = 0; i < seqLength; i++) \{\
+        // TODO: Implement the two layer MLP here\
+        // Hint: it should only take around five lines of code\
+        // Hint: it should be first_block_MLP followed by gelu, and then second_block_MLP\
+    \}\
+\
+\
+    // Add residual connection\
+    float **output = matrix_add(x_added, m, seqLength, embeddingSize);\
+\
+    // Free allocated memory\
+    for (int i = 0; i < seqLength; i++) \{\
+        free(normalized_x[i]);\
+        free(Q[i]);\
+        free(K[i]);\
+        free(V[i]);\
+        free(normalized_x_added[i]);\
+        free(m[i]);\
+        free(x_added[i]);\
+    \}\
+    free(normalized_x);\
+    free(Q);\
+    free(K);\
+    free(V);\
+    free(normalized_x_added);\
+    free(m);\
+    free(x_added);\
+\
+    // Free memory for heads\
+    for (int h = 0; h < NUM_HEADS; h++) \{\
+        for (int i = 0; i < seqLength; i++) \{\
+            free(Q_heads[h][i]);\
+            free(K_heads[h][i]);\
+            free(V_heads[h][i]);\
+            free(head_outputs[h][i]);\
+        \}\
+        free(Q_heads[h]);\
+        free(K_heads[h]);\
+        free(V_heads[h]);\
+        free(head_outputs[h]);\
+    \}\
+    free(Q_heads);\
+    free(K_heads);\
+    free(V_heads);\
+    free(head_outputs);\
+\
+    return output;\
+\}}
